@@ -1,0 +1,32 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
+    steps:
+      # Sets up Homebrew and makes this repository the tap maxproto/tap.
+      - uses: Homebrew/actions/setup-homebrew@main
+      - run: brew trust maxproto/tap
+      - run: brew test-bot --only-tap-syntax
+      - run: brew audit --strict --online maxproto/tap/zsh-bm
+      - run: brew install --include-test maxproto/tap/zsh-bm
+      - run: brew test maxproto/tap/zsh-bm
+      # The second line of the README, then what a new shell has.
+      - run: |
+          echo "source $(brew --prefix)/share/zsh-bm/zsh-bm.plugin.zsh" >> ~/.zshrc
+          zsh -ic '[[ $(bindkey "^P") == *bm-cd && $(bindkey "^O") == *bm-insert ]] && bm help'
